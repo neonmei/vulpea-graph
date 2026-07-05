@@ -46,11 +46,11 @@
 ;;   - all                 -- every file-level note, including isolated ones,
 ;;   - headings            -- every note with an id, including sub-headings.
 ;;
-;; Node titles are hidden by default (they crowd a large graph); enable
-;; them with `vulpea-graph-show-labels' or toggle them live with
-;; `vulpea-graph-toggle-labels'.  Even with labels on, every node still
-;; renders but only a subset is labelled -- `vulpea-graph-label-scope'
-;; (default `connected') chooses which, so the graph stays readable.
+;; Node titles show by default; toggle them off with
+;; `vulpea-graph-show-labels' or live with `vulpea-graph-toggle-labels'.
+;; Every node still renders but only a subset is labelled --
+;; `vulpea-graph-label-scope' (default `connected') chooses which, so the
+;; graph stays readable.
 ;;
 ;; Appearance and layout are configured entirely through `vulpea-graph-'
 ;; options -- node colour/size, edge colour/width, label colour/font, and
@@ -120,21 +120,21 @@ The value is one of:
                  (const :tag "Default window placement" window))
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-node-colour "#89b4fa"
+(defcustom vulpea-graph-node-colour "#8653FF"
   "Fill colour, as a hex string, for every node in the graph."
   :type 'string
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-node-radius 8.0
+(defcustom vulpea-graph-node-radius 5.0
   "Radius, in SVG units, of every node in the graph."
   :type 'number
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-show-labels nil
+(defcustom vulpea-graph-show-labels t
   "When non-nil, draw node titles beside the nodes.
-Off by default: on a large graph the titles overlap and clutter the
-view.  Toggle it live in an open graph with `vulpea-graph-toggle-labels'.
-Which nodes get a title is then narrowed by `vulpea-graph-label-scope'."
+On a large graph titles can crowd the view; toggle them live in an open
+graph with `vulpea-graph-toggle-labels', and narrow which nodes get a
+title with `vulpea-graph-label-scope'."
   :type 'boolean
   :group 'vulpea-graph)
 
@@ -163,7 +163,7 @@ the same as or narrower than the node scope to thin the labels out."
   :type 'string
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-edge-width 2
+(defcustom vulpea-graph-edge-width 0.3
   "Stroke width, in SVG units, for edges between notes."
   :type 'number
   :group 'vulpea-graph)
@@ -173,7 +173,7 @@ the same as or narrower than the node scope to thin the labels out."
   :type 'string
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-label-font-size 10
+(defcustom vulpea-graph-label-font-size 4
   "Font size, in SVG units, for node label text.
 Line spacing scales with this value."
   :type 'number
@@ -194,10 +194,11 @@ Line spacing scales with this value."
   :type 'integer
   :group 'vulpea-graph)
 
-(defcustom vulpea-graph-spacing 12800
+(defcustom vulpea-graph-spacing 80000
   "How far apart linked notes settle -- the edge rest length.
 Larger values spread connected notes further apart.  Maps to
-`graph-fa2-attraction-threshold'; 12800 is roughly 50 pixels."
+`graph-fa2-attraction-threshold', whose own default 12800 is roughly 50
+pixels."
   :type 'number
   :group 'vulpea-graph)
 
