@@ -1,0 +1,141 @@
+#+title: vulpea-graph
+
+A minimal, browser-less force-directed graph of your [[https://github.com/d12frosted/vulpea][Vulpea]] notes, rendered inside an Emacs buffer.
+
+~M-x vulpea-graph~ queries your notes through Vulpea, turns each note into a node and each ~id:~ link into an edge, and hands the result to the [[https://github.com/elij/graph-fa2][graph-fa2]] ForceAtlas2 engine, which animates and draws it as SVG. Click a node to open the note. It is in the spirit of ~org-roam-ui~, but stays entirely within Emacs.
+
+* Requirements
+
+- Emacs 28.1+, built with SVG (librsvg) support — check with ~(image-type-available-p 'svg)~.
+- [[https://github.com/d12frosted/vulpea][Vulpea]] 2.0+, with a synced database.
+- [[https://github.com/elij/graph-fa2][graph-fa2]] on your ~load-path~. It is *not* on any package archive, so it is not an auto-installed dependency — add it yourself (see below). ~vulpea-graph~ loads it lazily and errors clearly if it is missing.
+
+* Installation
+
+** Doom Emacs
+
+In =packages.el=:
+
+#+begin_src emacs-lisp
+(package! graph-fa2
+  :recipe (:host github :repo "elij/graph-fa2"))
+(package! vulpea-graph
+  :recipe (:host github :repo "neonmei/vulpea-graph"))
+#+end_src
+
+In =config.el=:
+
+#+begin_src emacs-lisp
+(use-package! vulpea-graph
+  :commands (vulpea-graph))
+#+end_src
+
+** straight.el + use-package
+
+#+begin_src emacs-lisp
+(use-package graph-fa2
+  :straight (:host github :repo "elij/graph-fa2"))
+
+(use-package vulpea-graph
+  :straight (:host github :repo "neonmei/vulpea-graph")
+  :commands (vulpea-graph))
+#+end_src
+
+** Manual
+
+Put both =graph-fa2.el= and =vulpea-graph.el= on your ~load-path~ and:
+
+#+begin_src emacs-lisp
+(require 'vulpea-graph)
+#+end_src
+
+* Usage
+
+Run ~M-x vulpea-graph~. The graph simulates, settles, and stays interactive
+(drag / hover / zoom come from ~graph-fa2-mode~). Clicking a node opens the
+corresponding note via ~vulpea-visit~.
+
+The first run for a given set of notes runs the physics simulation and caches
+it; later runs replay the cache. If a stale layout appears after editing notes,
+clear it with ~M-x graph-fa2-clear-cache~.
+
+* Customization
+
+Everything is configured through ~vulpea-graph-~ options — you never set a
+~graph-fa2-~ variable directly. Appearance/layout options are pushed into
+graph-fa2 before each render.
+
+| Variable                        | Default          | Effect                                        |
+|---------------------------------+------------------+-----------------------------------------------|
+| ~vulpea-graph-scope~              | ~connected~        | which notes become nodes (see below)          |
+| ~vulpea-graph-show-labels~        | ~nil~              | draw node titles (off by default)             |
+| ~vulpea-graph-label-scope~        | ~connected~        | which nodes get a title (all render regardless) |
+| ~vulpea-graph-buffer-name~        | ~"*vulpea-graph*"~ | buffer the graph is displayed in              |
+| ~vulpea-graph-display~            | ~bufferh~          | how the buffer opens (see below)              |
+| ~vulpea-graph-node-colour~        | ~"#89b4fa"~        | node fill colour (hex string)                 |
+| ~vulpea-graph-node-radius~        | ~8.0~              | node radius in SVG units                      |
+| ~vulpea-graph-edge-colour~        | ~"#585b70"~        | edge stroke colour (hex string)               |
+| ~vulpea-graph-edge-width~         | ~2~                | edge stroke width in SVG units                |
+| ~vulpea-graph-label-colour~       | ~"#cdd6f4"~        | label text colour (hex string)                |
+| ~vulpea-graph-label-font-size~    | ~10~               | label font size; line spacing scales with it  |
+| ~vulpea-graph-label-font-family~  | ~nil~              | label font family (nil = renderer default)    |
+| ~vulpea-graph-label-font-weight~  | ~nil~              | label font weight (nil = renderer default)    |
+| ~vulpea-graph-label-wrap-chars~   | ~10~               | wrap a label after this many characters       |
+| ~vulpea-graph-spacing~            | ~12800~            | edge rest length; larger spreads notes apart  |
+| ~vulpea-graph-fa2-settings~       | ~nil~              | alist escape hatch for any other graph-fa2 var |
+
+For graph-fa2 knobs without a dedicated option (physics thresholds, framerate,
+zoom feel…), use the escape hatch — applied after the options above, so it can
+also override them:
+
+#+begin_src emacs-lisp
+(setq vulpea-graph-fa2-settings
+      '((graph-fa2-simulation-frames . 1200)
+        (graph-fa2-repulsion-threshold . 655360)))
+#+end_src
+
+Node titles are hidden by default — on a large graph they overlap and clutter the
+view. Turn them on with ~vulpea-graph-show-labels~, or flip them in an open graph
+with ~M-x vulpea-graph-toggle-labels~ (this re-runs the layout, since graph-fa2
+keys its render cache on the labels).
+
+With labels on, every node still renders but only a subset is *labelled*, chosen
+by ~vulpea-graph-label-scope~ (mirrors ~vulpea-graph-scope~):
+
+- ~connected~ — label only nodes with an ~id:~ link (the default; keeps it readable).
+- ~all~ — label the file-level nodes shown (not sub-headings).
+- ~headings~ — label every node, including sub-heading nodes.
+
+~vulpea-graph-display~ chooses where the graph opens:
+
+- ~bufferh~ — horizontal split, graph beside the current window (the default).
+- ~bufferv~ — vertical split, graph below the current window.
+- ~frame~ — a new frame.
+- ~window~ — plain ~pop-to-buffer~ (let ~display-buffer~ decide).
+
+~vulpea-graph-scope~ selects the node set:
+
+- ~connected~ — file-level notes that have at least one ~id:~ link. Isolated
+  notes are omitted; smallest and fastest. This is the default.
+- ~all~ — every file-level note, including isolated ones.
+- ~headings~ — every note with an id, including sub-heading notes.
+
+#+begin_src emacs-lisp
+(setq vulpea-graph-scope 'all)   ; also show unlinked notes
+#+end_src
+
+* A crowded graph?
+
+The layout fills a fixed canvas, so spacing is bounded — but a few levers help:
+
+- *Zoom.* ~graph-fa2-mode~ has momentum zoom; scroll to zoom into a region.
+- *Hide labels* (the default) with ~vulpea-graph-show-labels~ / ~vulpea-graph-toggle-labels~.
+- *Fewer nodes:* ~vulpea-graph-scope 'connected~ drops isolated notes.
+- *Smaller nodes:* lower ~vulpea-graph-node-radius~.
+- *Longer edges:* raise ~vulpea-graph-spacing~ (the edge rest length, default
+  ~12800~ ≈ 50px) to spread connected clusters apart, e.g.
+  ~(setq vulpea-graph-spacing 25600)~.
+
+* License
+
+GPL-3.0-or-later. See [[file:LICENSE][LICENSE]].
